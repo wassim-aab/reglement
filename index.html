@@ -1,0 +1,983 @@
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body, .manga-app {
+    background: transparent;
+    font-family: 'Comic Neue', 'Comic Sans MS', cursive;
+    color: var(--color-text-primary);
+  }
+
+  .manga-app {
+    max-width: 680px;
+    overflow: hidden;
+  }
+
+  /* ── COVER ── */
+  .cover {
+    background: #fff9f0;
+    border: 3px solid #1a1a2e;
+    border-radius: 16px;
+    padding: 2rem 1.5rem 1.5rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .cover::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      45deg,
+      transparent,
+      transparent 18px,
+      rgba(255,180,0,0.07) 18px,
+      rgba(255,180,0,0.07) 19px
+    );
+    pointer-events: none;
+  }
+  .cover-stars {
+    position: absolute; top: 10px; left: 12px;
+    font-size: 22px; letter-spacing: 6px;
+    opacity: 0.35;
+  }
+  .cover-school-tag {
+    display: inline-block;
+    background: #e63946; color: #fff;
+    font-size: 12px; font-weight: 700;
+    padding: 3px 14px;
+    border-radius: 99px;
+    letter-spacing: 1px;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  .cover-title {
+    font-family: 'Bangers', 'Impact', sans-serif;
+    font-size: 34px; line-height: 1.1;
+    color: #1a1a2e;
+    letter-spacing: 1px;
+    text-shadow: 3px 3px 0 #f4a261;
+    margin-bottom: 6px;
+  }
+  .cover-subtitle {
+    font-size: 13px; color: #555; margin-bottom: 16px;
+  }
+
+  /* Characters row */
+  .chars-row {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin: 12px 0 16px;
+    flex-wrap: wrap;
+  }
+  .char-bubble {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    cursor: pointer;
+  }
+  .char-face {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    border: 3px solid #1a1a2e;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .char-name {
+    font-size: 11px; font-weight: 700;
+    color: #1a1a2e;
+  }
+
+  /* Chapter list */
+  .chapter-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .chapter-btn {
+    background: #fff;
+    border: 2.5px solid #1a1a2e;
+    border-radius: 10px;
+    padding: 8px 10px;
+    cursor: pointer;
+    text-align: left;
+    transition: transform 0.12s, background 0.12s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .chapter-btn:hover {
+    background: #fff3cd;
+    transform: translateY(-2px);
+  }
+  .chapter-btn .ch-num {
+    font-family: 'Bangers', sans-serif;
+    font-size: 20px;
+    color: #e63946;
+    min-width: 26px;
+  }
+  .chapter-btn .ch-title {
+    font-size: 12px; font-weight: 700; color: #1a1a2e;
+    line-height: 1.3;
+  }
+
+  /* ── SCENE PANEL ── */
+  .scene-panel {
+    display: none;
+    background: #fffdf6;
+    border: 3px solid #1a1a2e;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .scene-panel.active { display: block; }
+
+  .scene-header {
+    background: #1a1a2e;
+    color: #fff;
+    padding: 10px 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .scene-header-title {
+    font-family: 'Bangers', sans-serif;
+    font-size: 20px; letter-spacing: 1px;
+  }
+  .scene-header-num {
+    font-size: 12px; opacity: 0.7;
+    background: rgba(255,255,255,0.15);
+    padding: 2px 10px; border-radius: 99px;
+  }
+
+  .scene-comic {
+    padding: 0;
+  }
+
+  /* Comic panel grid */
+  .comic-strip {
+    display: grid;
+    gap: 3px;
+    background: #1a1a2e;
+    padding: 3px;
+  }
+  .comic-strip.cols2 { grid-template-columns: 1fr 1fr; }
+  .comic-strip.cols3 { grid-template-columns: 1fr 1fr 1fr; }
+  .comic-strip.cols1 { grid-template-columns: 1fr; }
+  .comic-strip.wide-left { grid-template-columns: 2fr 1fr; }
+  .comic-strip.wide-right { grid-template-columns: 1fr 2fr; }
+
+  .cpanel {
+    background: #fffdf6;
+    min-height: 140px;
+    position: relative;
+    overflow: hidden;
+    display: flex; align-items: flex-end;
+    padding: 8px;
+  }
+  .cpanel-art {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 56px;
+    opacity: 0.85;
+  }
+  .cpanel-art.bg-sky { background: linear-gradient(to bottom, #87ceeb 0%, #e0f4ff 100%); }
+  .cpanel-art.bg-class { background: linear-gradient(to bottom, #f0e6c8 0%, #fdf6e3 100%); }
+  .cpanel-art.bg-alert { background: linear-gradient(to bottom, #ffe4e4 0%, #fff0f0 100%); }
+  .cpanel-art.bg-ok { background: linear-gradient(to bottom, #e4ffe4 0%, #f0fff0 100%); }
+  .cpanel-art.bg-night { background: linear-gradient(to bottom, #1a1a2e 0%, #2d2d4e 100%); font-size: 40px; }
+  .cpanel-art.bg-warm { background: linear-gradient(to bottom, #fff3cd 0%, #fffdf6 100%); }
+  .cpanel-art.bg-blue { background: linear-gradient(to bottom, #dbeafe 0%, #eff6ff 100%); }
+  .cpanel-art.bg-purple { background: linear-gradient(to bottom, #ede9fe 0%, #f5f3ff 100%); }
+
+  /* Speech bubble */
+  .bubble {
+    position: relative;
+    background: #fff;
+    border: 2.5px solid #1a1a2e;
+    border-radius: 14px;
+    padding: 6px 10px;
+    font-size: 11px; font-weight: 700;
+    line-height: 1.35;
+    max-width: 88%;
+    z-index: 2;
+    color: #1a1a2e;
+  }
+  .bubble::after {
+    content: '';
+    position: absolute; bottom: -9px; left: 14px;
+    border: 5px solid transparent;
+    border-top-color: #1a1a2e;
+    border-bottom: none;
+  }
+  .bubble.right::after { left: auto; right: 14px; }
+  .bubble.think {
+    border-radius: 50%;
+    padding: 8px 12px;
+  }
+  .bubble.shout {
+    background: #fff3cd;
+    border-color: #e63946;
+    border-width: 3px;
+    border-radius: 6px;
+  }
+  .bubble.sensei {
+    background: #1a1a2e; color: #fff;
+    border-color: #f4a261;
+  }
+  .bubble.sensei::after { border-top-color: #f4a261; }
+  .bubble.mina {
+    background: #e0f0ff;
+    border-color: #2563eb;
+  }
+  .bubble.mina::after { border-top-color: #2563eb; }
+  .bubble.ok {
+    background: #e4ffe4;
+    border-color: #16a34a;
+  }
+
+  /* Rule card */
+  .rule-card {
+    background: #fff;
+    border: 3px solid #1a1a2e;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin: 8px;
+  }
+  .rule-card-title {
+    font-family: 'Bangers', sans-serif;
+    font-size: 17px; color: #e63946;
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .rule-card-title .icon { font-size: 20px; }
+  .rule-list {
+    list-style: none;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .rule-list li {
+    font-size: 12px; font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 8px;
+    border-left: 4px solid;
+    display: flex; align-items: flex-start; gap: 6px;
+    line-height: 1.35;
+  }
+  .rule-list li.ok { background: #e4ffe4; border-color: #16a34a; color: #14532d; }
+  .rule-list li.no { background: #ffe4e4; border-color: #e63946; color: #7f1d1d; }
+  .rule-list li.info { background: #dbeafe; border-color: #2563eb; color: #1e3a8a; }
+  .rule-list li.warn { background: #fff3cd; border-color: #d97706; color: #78350f; }
+  .rule-list li .ri { font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+
+  /* FX overlays */
+  .fx-zoom {
+    position: absolute; inset: 0; pointer-events: none;
+    background: repeating-conic-gradient(from 0deg at 50% 50%, 
+      rgba(255,200,0,0.18) 0deg 2deg,
+      transparent 2deg 6deg
+    );
+  }
+  .fx-action {
+    position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(
+      135deg,
+      rgba(255,0,0,0.06) 0px 2px,
+      transparent 2px 12px
+    );
+  }
+  .sfx {
+    position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+    font-family: 'Bangers', sans-serif;
+    font-size: 28px;
+    color: #e63946;
+    text-shadow: 2px 2px 0 #fff, -1px -1px 0 #1a1a2e;
+    z-index: 5;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .sfx.big { font-size: 38px; }
+
+  /* Nav bar */
+  .scene-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: #fff;
+    border-top: 2px solid #1a1a2e;
+    flex-wrap: wrap;
+  }
+  .nav-btn {
+    background: #1a1a2e; color: #fff;
+    border: none; border-radius: 8px;
+    padding: 7px 16px;
+    font-family: 'Comic Neue', cursive;
+    font-weight: 700; font-size: 13px;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .nav-btn:hover { opacity: 0.85; transform: scale(1.04); }
+  .nav-btn.home { background: #e63946; }
+  .nav-btn.secondary { background: #f4a261; color: #1a1a2e; }
+  .scene-progress {
+    flex: 1; text-align: center;
+    font-size: 12px; font-weight: 700; color: #888;
+  }
+
+  /* Characters legend */
+  .char-legend {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    padding: 10px 14px; background: #f8f4ec;
+    border-top: 1.5px solid #e0d8c8;
+    font-size: 11px;
+  }
+  .char-tag {
+    display: flex; align-items: center; gap: 5px;
+    background: #fff; border: 1.5px solid #ddd;
+    border-radius: 99px; padding: 3px 10px;
+    font-weight: 700; color: #1a1a2e;
+  }
+
+  /* Final card */
+  .finale-card {
+    background: linear-gradient(135deg, #fffbeb 0%, #fff0f0 100%);
+    border: 3px solid #1a1a2e;
+    border-radius: 16px;
+    padding: 24px 20px;
+    text-align: center;
+    margin: 8px;
+  }
+  .finale-big {
+    font-family: 'Bangers', sans-serif;
+    font-size: 28px; color: #e63946;
+    text-shadow: 2px 2px 0 #f4a261;
+    margin: 10px 0;
+    line-height: 1.2;
+  }
+  .finale-stars { font-size: 32px; letter-spacing: 8px; }
+
+  /* Progress dots */
+  .dots-row {
+    display: flex; gap: 4px; align-items: center; justify-content: center;
+    padding: 6px 0;
+  }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #ddd; border: 1.5px solid #aaa;
+    transition: background 0.2s;
+  }
+  .dot.done { background: #e63946; border-color: #e63946; }
+  .dot.current { background: #f4a261; border-color: #e63946; width: 10px; height: 10px; }
+</style>
+
+<div class="manga-app">
+
+<!-- ══════════════════════════════════════════════ COVER PAGE ══ -->
+<div class="cover" id="page-cover">
+  <div class="cover-stars">★ ★ ★ ★ ★</div>
+  <span class="cover-school-tag">Henri Wallon — Dammarie-les-Lys</span>
+  <div class="cover-title">LE RÈGLEMENT<br>DES HÉROS !</div>
+  <div class="cover-subtitle">Le manga officiel de l'école élémentaire</div>
+
+  <div class="chars-row">
+    <div class="char-bubble">
+      <div class="char-face" style="background:#fff3cd; font-size:28px;">🙈</div>
+      <div class="char-name">HARU</div>
+    </div>
+    <div class="char-bubble">
+      <div class="char-face" style="background:#e0f0ff; font-size:28px;">📚</div>
+      <div class="char-name">MINA</div>
+    </div>
+    <div class="char-bubble">
+      <div class="char-face" style="background:#1a1a2e; font-size:26px;">🧑‍🏫</div>
+      <div class="char-name">SENSEI</div>
+    </div>
+    <div class="char-bubble">
+      <div class="char-face" style="background:#ede9fe; font-size:26px;">👥</div>
+      <div class="char-name">CONSEIL</div>
+    </div>
+  </div>
+
+  <div class="chapter-grid">
+    <button class="chapter-btn" onclick="goScene(1)"><span class="ch-num">1</span><span class="ch-title">Admission & inscription</span></button>
+    <button class="chapter-btn" onclick="goScene(2)"><span class="ch-num">2</span><span class="ch-title">Horaires & assiduité</span></button>
+    <button class="chapter-btn" onclick="goScene(3)"><span class="ch-num">3</span><span class="ch-title">Vie scolaire & respect</span></button>
+    <button class="chapter-btn" onclick="goScene(4)"><span class="ch-num">4</span><span class="ch-title">Droits & obligations</span></button>
+    <button class="chapter-btn" onclick="goScene(5)"><span class="ch-num">5</span><span class="ch-title">Les parents</span></button>
+    <button class="chapter-btn" onclick="goScene(6)"><span class="ch-num">6</span><span class="ch-title">Hygiène & sécurité</span></button>
+    <button class="chapter-btn" onclick="goScene(7)"><span class="ch-num">7</span><span class="ch-title">Objets interdits</span></button>
+    <button class="chapter-btn" onclick="goScene(8)"><span class="ch-num">8</span><span class="ch-title">Sorties scolaires</span></button>
+    <button class="chapter-btn" onclick="goScene(9)"><span class="ch-num">9</span><span class="ch-title">Locaux scolaires</span></button>
+    <button class="chapter-btn" onclick="goScene(10)"><span class="ch-num">10</span><span class="ch-title">Communication familles</span></button>
+    <button class="chapter-btn" onclick="goScene(11)"><span class="ch-num">11</span><span class="ch-title">Charte numérique</span></button>
+    <button class="chapter-btn" onclick="goScene(12)"><span class="ch-num">12</span><span class="ch-title">Charte de la laïcité</span></button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ SCENE 1 ══ -->
+<div class="scene-panel" id="scene-1">
+  <div class="scene-header">
+    <span class="scene-header-title">Chapitre 1 — Admission & inscription</span>
+    <span class="scene-header-num">1/12</span>
+  </div>
+  <div class="scene-comic">
+    <div class="comic-strip cols2">
+      <div class="cpanel" style="min-height:150px;">
+        <div class="cpanel-art bg-sky">🏫</div>
+        <div class="bubble">Super ! Je veux m'inscrire !</div>
+      </div>
+      <div class="cpanel" style="min-height:150px;">
+        <div class="cpanel-art bg-warm">📋</div>
+        <div class="bubble mina">Il faut les bons documents, Haru !</div>
+      </div>
+    </div>
+    <div class="comic-strip cols1">
+      <div class="cpanel" style="min-height:160px; align-items:center;">
+        <div class="cpanel-art bg-blue">🦸</div>
+        <div class="sfx">SENSEI ARRIVE !</div>
+        <div class="bubble sensei right" style="align-self:flex-end;">Aucun enfant ne peut être refusé à l'école !</div>
+      </div>
+    </div>
+  </div>
+  <div class="rule-card">
+    <div class="rule-card-title"><span class="icon">📋</span> Ce qu'il faut savoir</div>
+    <ul class="rule-list">
+      <li class="info"><span class="ri">📄</span>Certificat d'inscription de la mairie</li>
+      <li class="info"><span class="ri">📖</span>Livret de famille ou extrait d'acte de naissance</li>
+      <li class="info"><span class="ri">💉</span>Carnet de santé (vaccinations obligatoires)</li>
+      <li class="info"><span class="ri">🏫</span>Certificat de radiation si changement d'école</li>
+      <li class="ok"><span class="ri">✅</span>Aucun enfant ne peut être refusé</li>
+      <li class="warn"><span class="ri">⚖️</span>Parents séparés : les deux exercent l'autorité parentale</li>
+    </ul>
+  </div>
+  <div class="char-legend">
+    <span class="char-tag">🙈 Haru — élève enthousiaste</span>
+    <span class="char-tag">📚 Mina — explique les règles</span>
+    <span class="char-tag">🧑‍🏫 Sensei Laurent</span>
+  </div>
+  <div class="scene-nav">
+    <button class="nav-btn home" onclick="goHome()">🏠 Menu</button>
+    <span class="scene-progress">Chapitre 1 / 12</span>
+    <button class="nav-btn" onclick="goScene(2)">Suivant ➜</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ SCENE 2 ══ -->
+<div class="scene-panel" id="scene-2">
+  <div class="scene-header">
+    <span class="scene-header-title">Chapitre 2 — Horaires & assiduité</span>
+    <span class="scene-header-num">2/12</span>
+  </div>
+  <div class="scene-comic">
+    <div class="comic-strip cols3">
+      <div class="cpanel" style="min-height:130px; align-items:flex-start;">
+        <div class="cpanel-art bg-warm">⏰</div>
+        <div class="sfx" style="font-size:22px; top:4px;">8h30 !</div>
+        <div class="bubble" style="align-self:flex-end; font-size:10px;">Je cours, je cours !!</div>
+      </div>
+      <div class="cpanel" style="min-height:130px;">
+        <div class="cpanel-art bg-class">🚪</div>
+        <div class="bubble mina" style="font-size:10px;">Portes fermées à l'heure — Plan Vigipirate !</div>
+      </div>
+      <div class="cpanel" style="min-height:130px;">
+        <div class="cpanel-art bg-alert">😱</div>
+        <div class="fx-action"></div>
+        <div class="bubble shout" style="font-size:10px;">TROP TARD…</div>
+      </div>
+    </div>
+    <div class="comic-strip cols1">
+      <div class="cpanel" style="min-height:110px; align-items:center;">
+        <div class="cpanel-art bg-night" style="font-size:32px;">🛡️ Vigipirate</div>
+        <div class="bubble sensei right">En cas de retard exceptionnel, sonnez ! On vous ouvre après vérification.</div>
+      </div>
+    </div>
+  </div>
+  <div class="rule-card">
+    <div class="rule-card-title"><span class="icon">⏰</span> Les horaires officiels</div>
+    <ul class="rule-list">
+      <li class="info"><span class="ri">🌅</span>Matin : 8h30 → 11h45</li>
+      <li class="info"><span class="ri">☀️</span>Après-midi : 13h45 → 16h30</li>
+      <li class="ok"><span class="ri">✅</span>Appel effectué à chaque demi-journée</li>
+      <li class="warn"><span class="ri">⚠️</span>Absences justifiées obligatoirement (mot + signature)</li>
+      <li class="no"><span class="ri">🔒</span>Portes fermées à l'heure (Plan Vigipirate)</li>
+      <li class="ok"><span class="ri">🔔</span>Retard exceptionnel : sonner, justifier</li>
+    </ul>
+  </div>
+  <div class="scene-nav">
+    <button class="nav-btn home" onclick="goHome()">🏠 Menu</button>
+    <button class="nav-btn secondary" onclick="goScene(1)">← Préc.</button>
+    <span class="scene-progress">Chapitre 2 / 12</span>
+    <button class="nav-btn" onclick="goScene(3)">Suivant ➜</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ SCENE 3 ══ -->
+<div class="scene-panel" id="scene-3">
+  <div class="scene-header">
+    <span class="scene-header-title">Chapitre 3 — Vie scolaire & respect</span>
+    <span class="scene-header-num">3/12</span>
+  </div>
+  <div class="scene-comic">
+    <div class="comic-strip wide-left">
+      <div class="cpanel" style="min-height:160px;">
+        <div class="cpanel-art bg-class" style="font-size:44px;">🤝</div>
+        <div class="sfx" style="font-size:20px;">RESPECT !</div>
+        <div class="bubble mina" style="align-self:flex-end;">L'école c'est pour TOUT LE MONDE !</div>
+      </div>
+      <div class="cpanel" style="min-height:160px;">
+        <div class="cpanel-art bg-alert" style="font-size:40px;">🚫</div>
+        <div class="bubble no" style="font-size:10px; background:#ffe4e4; border-color:#e63946; color:#7f1d1d;">Non à la violence !</div>
+      </div>
+    </div>
+    <div class="comic-strip cols2">
+      <div class="cpanel" style="min-height:120px;">
+        <div class="cpanel-art bg-ok" style="font-size:36px;">💬</div>
+        <div class="bubble" style="font-size:10px;">Langage poli et respectueux</div>
+      </div>
+      <div class="cpanel" style="min-height:120px;">
+        <div class="cpanel-art bg-blue" style="font-size:36px;">🧼</div>
+        <div class="bubble" style="font-size:10px;">Hygiène et tenue correcte</div>
+      </div>
+    </div>
+  </div>
+  <div class="rule-card">
+    <div class="rule-card-title"><span class="icon">🤝</span> Le code de l'école</div>
+    <ul class="rule-list">
+      <li class="ok"><span class="ri">🌍</span>Respect de chacun — laïcité & neutralité</li>
+      <li class="no"><span class="ri">🚫</span>Zéro violence physique OU morale</li>
+      <li class="ok"><span class="ri">💬</span>Langage approprié et poli</li>
+      <li class="ok"><span class="ri">📏</span>Respect du matériel scolaire</li>
+      <li class="ok"><span class="ri">🧼</span>Hygiène personnelle soignée</li>
+    </ul>
+  </div>
+  <div class="scene-nav">
+    <button class="nav-btn home" onclick="goHome()">🏠 Menu</button>
+    <button class="nav-btn secondary" onclick="goScene(2)">← Préc.</button>
+    <span class="scene-progress">Chapitre 3 / 12</span>
+    <button class="nav-btn" onclick="goScene(4)">Suivant ➜</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ SCENE 4 ══ -->
+<div class="scene-panel" id="scene-4">
+  <div class="scene-header">
+    <span class="scene-header-title">Chapitre 4 — Droits & obligations des élèves</span>
+    <span class="scene-header-num">4/12</span>
+  </div>
+  <div class="scene-comic">
+    <div class="comic-strip cols2">
+      <div class="cpanel" style="min-height:160px;">
+        <div class="cpanel-art bg-ok" style="font-size:46px;">🦸</div>
+        <div class="bubble ok" style="align-self:flex-end; font-size:10px;">TES DROITS sont protégés !</div>
+      </div>
+      <div class="cpanel" style="min-height:160px;">
+        <div class="cpanel-art bg-purple" style="font-size:40px;">📜</div>
+        <div class="bubble mina" style="font-size:10px;">Et tes OBLIGATIONS aussi !</div>
+      </div>
+    </div>
+    <div class="comic-strip cols1">
+      <div class="cpanel" style="min-height:100px; align-items:center;">
+        <div class="cpanel-art bg-night" style="font-size:32px;">⚖️</div>
+        <div class="bubble sensei right">Les châtiments corporels sont INTERDITS. Dignité et bienveillance pour tous.</div>
+      </div>
+    </div>
+  </div>
+  <div class="rule-card">
+    <div class="rule-card-title"><span class="icon">⚖️</span> Droits & obligations</div>
+    <ul class="rule-list">
+      <li class="ok"><span class="ri">🤗</span>Accueil bienveillant et digne pour chaque élève</li>
+      <li class="ok"><span class="ri">🛡️</span>Protection contre toute forme de violence</li>
+      <li class="no"><span class="ri">🚫</span>Châtiments corporels absolument interdits</li>
+      <li class="info"><span class="ri">✏️</span>Obligation : comportement correct en toutes circonstances</li>
+      <li class="info"><span class="ri">📚</span>Participation active aux apprentissages</li>
+    </ul>
+  </div>
+  <div class="scene-nav">
+    <button class="nav-btn home" onclick="goHome()">🏠 Menu</button>
+    <button class="nav-btn secondary" onclick="goScene(3)">← Préc.</button>
+    <span class="scene-progress">Chapitre 4 / 12</span>
+    <button class="nav-btn" onclick="goScene(5)">Suivant ➜</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ SCENE 5 ══ -->
+<div class="scene-panel" id="scene-5">
+  <div class="scene-header">
+    <span class="scene-header-title">Chapitre 5 — Les parents</span>
+    <span class="scene-header-num">5/12</span>
+  </div>
+  <div class="scene-comic">
+    <div class="comic-strip cols3">
+      <div class="cpanel" style="min-height:140px;">
+        <div class="cpanel-art bg-warm" style="font-size:40px;">👥</div>
+        <div class="bubble" style="font-size:10px;">Conseil d'école</div>
+      </div>
+      <div class="cpanel" style="min-height:140px;">
+        <div class="cpanel-art bg-class" style="font-size:38px;">📅</div>
+        <div class="bubble mina" style="font-size:10px;">Réunions régulières</div>
+      </div>
+      <div class="cpanel" style="min-height:140px;">
+        <div class="cpanel-art bg-blue" style="font-size:38px;">📊</div>
+        <div class="bubble" style="font-size:10px;">Suivi de scolarité</div>
+      </div>
+    </div>
+    <div class="comic-strip cols1">
+      <div class="cpanel" style="min-height:100px; align-items:center;">
+        <div class="cpanel-art bg-night" style="font-size:28px;">🏛️ Conseil des Héros</div>
+        <div class="bubble sensei right">Les parents sont des partenaires essentiels de l'école !</div>
+      </div>
+    </div>
+  </div>
+  <div class="rule-card">
+    <div class="rule-card-title"><span class="icon">👥</span> Rôle des parents</div>
+    <ul class="rule-list">
+      <li class="info"><span class="ri">🗳️</span>Participation au conseil d'école</li>
+      <li class="ok"><span class="ri">⏰</span>Respect des horaires de dépôt/récupération</li>
+      <li class="ok"><span class="ri">💬</span>Communication avec l'équipe pédagogique</li>
+      <li class="info"><span class="ri">📋</span>Rendez-vous via le directeur (pas directement en classe)</li>
+      <li class="ok"><span class="ri">📊</span>Suivi régulier du livret scolaire</li>
+    </ul>
+  </div>
+  <div class="scene-nav">
+    <button class="nav-btn home" onclick="goHome()">🏠 Menu</button>
+    <button class="nav-btn secondary" onclick="goScene(4)">← Préc.</button>
+    <span class="scene-progress">Chapitre 5 / 12</span>
+    <button class="nav-btn" onclick="goScene(6)">Suivant ➜</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ SCENE 6 ══ -->
+<div class="scene-panel" id="scene-6">
+  <div class="scene-header">
+    <span class="scene-header-title">Chapitre 6 — Hygiène, santé & sécurité</span>
+    <span class="scene-header-num">6/12</span>
+  </div>
+  <div class="scene-comic">
+    <div class="comic-strip wide-left">
+      <div class="cpanel" style="min-height:160px;">
+        <div class="cpanel-art bg-ok" style="font-size:44px;">🥗</div>
+        <div class="sfx" style="font-size:18px;">GOÛTER OK !</div>
+        <div class="bubble mina" style="align-self:flex-end; font-size:10px;">Fruit, eau… pas de chips ni sodas !</div>
+      </div>
+      <div class="cpanel" style="min-height:160px;">
+        <div class="cpanel-art bg-alert" style="font-size:36px;">🚬🐕</div>
+        <div class="bubble shout" style="font-size:10px;">INTERDIT !</div>
+      </div>
+    </div>
+    <div class="comic-strip cols2">
+      <div class="cpanel" style="min-height:120px;">
+        <div class="cpanel-art bg-blue" style="font-size:36px;">💊</div>
+        <div class="bubble" style="font-size:10px;">Médicaments : PAI obligatoire</div>
+      </div>
+      <div class="cpanel" style="min-height:120px;">
+        <div class="cpanel-art bg-alert" style="font-size:36px;">🚑</div>
+        <div class="bubble sensei" style="font-size:10px;">Accident → appel 15 immédiat</div>
+      </div>
+    </div>
+  </div>
+  <div class="rule-card">
+    <div class="rule-card-title"><span class="icon">🧼</span> Santé & sécurité</div>
+    <ul class="rule-list">
+      <li class="ok"><span class="ri">👟</span>Tenue correcte, chaussures adaptées (EPS)</li>
+      <li class="no"><span class="ri">🚬</span>Fumer dans l'enceinte : interdit</li>
+      <li class="no"><span class="ri">🐕</span>Animaux interdits dans l'école</li>
+      <li class="warn"><span class="ri">💊</span>Médicaments uniquement avec PAI signé</li>
+      <li class="no"><span class="ri">🍟</span>Goûter : pas chips, sodas, gâteaux apéritif</li>
+      <li class="info"><span class="ri">🚑</span>Accident → appel 15, puis famille prévenue</li>
+      <li class="warn"><span class="ri">🛡️</span>Assurance nécessaire pour sorties facultatives</li>
+    </ul>
+  </div>
+  <div class="scene-nav">
+    <button class="nav-btn home" onclick="goHome()">🏠 Menu</button>
+    <button class="nav-btn secondary" onclick="goScene(5)">← Préc.</button>
+    <span class="scene-progress">Chapitre 6 / 12</span>
+    <button class="nav-btn" onclick="goScene(7)">Suivant ➜</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ SCENE 7 ══ -->
+<div class="scene-panel" id="scene-7">
+  <div class="scene-header">
+    <span class="scene-header-title">Chapitre 7 — Objets interdits</span>
+    <span class="scene-header-num">7/12</span>
+  </div>
+  <div class="scene-comic">
+    <div class="comic-strip cols1">
+      <div class="cpanel" style="min-height:170px; align-items:center; justify-content:center;">
+        <div class="cpanel-art bg-alert" style="font-size:50px;">📱</div>
+        <div class="fx-action"></div>
+        <div class="sfx big">CONFISQUÉ !!</div>
+        <div class="bubble shout right" style="align-self:flex-end;">Haru… ton téléphone…</div>
+      </div>
+    </div>
+    <div class="comic-strip cols3">
+      <div class="cpanel" style="min-height:100px;">
+        <div class="cpanel-art bg-alert" style="font-size:32px;">⌚</div>
+        <div class="bubble" style="font-size:9px;">Montre connectée</div>
+      </div>
+      <div class="cpanel" style="min-height:100px;">
+        <div class="cpanel-art bg-alert" style="font-size:32px;">💎</div>
+        <div class="bubble" style="font-size:9px;">Objets de valeur</div>
+      </div>
+      <div class="cpanel" style="min-height:100px;">
+        <div class="cpanel-art bg-alert" style="font-size:32px;">🎮</div>
+        <div class="bubble" style="font-size:9px;">Jouets & jeux</div>
+      </div>
+    </div>
+  </div>
+  <div class="rule-card">
+    <div class="rule-card-title"><span class="icon">🚫</span> Liste rouge</div>
+    <ul class="rule-list">
+      <li class="no"><span class="ri">📱</span>Téléphones portables — éteints ou laissés à la maison</li>
+      <li class="no"><span class="ri">⌚</span>Montres connectées & tablettes personnelles</li>
+      <li class="no"><span class="ri">💎</span>Objets de valeur (bijoux, argent important)</li>
+      <li class="no"><span class="ri">🎮</span>Jouets et jeux non scolaires</li>
+      <li class="no"><span class="ri">⚔️</span>Tout objet dangereux</li>
+      <li class="warn"><span class="ri">📦</span>Confiscation possible, rendu aux parents</li>
+    </ul>
+  </div>
+  <div class="scene-nav">
+    <button class="nav-btn home" onclick="goHome()">🏠 Menu</button>
+    <button class="nav-btn secondary" onclick="goScene(6)">← Préc.</button>
+    <span class="scene-progress">Chapitre 7 / 12</span>
+    <button class="nav-btn" onclick="goScene(8)">Suivant ➜</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ SCENE 8 ══ -->
+<div class="scene-panel" id="scene-8">
+  <div class="scene-header">
+    <span class="scene-header-title">Chapitre 8 — Sorties scolaires</span>
+    <span class="scene-header-num">8/12</span>
+  </div>
+  <div class="scene-comic">
+    <div class="comic-strip cols2">
+      <div class="cpanel" style="min-height:160px;">
+        <div class="cpanel-art bg-ok" style="font-size:44px;">🚌</div>
+        <div class="sfx" style="font-size:18px;">AVENTURE !</div>
+        <div class="bubble ok" style="align-self:flex-end; font-size:10px;">Sortie validée !</div>
+      </div>
+      <div class="cpanel" style="min-height:160px;">
+        <div class="cpanel-art bg-blue" style="font-size:40px;">📝</div>
+        <div class="bubble mina" style="font-size:10px;">Autorisation écrite des parents !</div>
+      </div>
+    </div>
+    <div class="comic-strip cols1">
+      <div class="cpanel" style="min-height:100px; align-items:center;">
+        <div class="cpanel-art bg-warm" style="font-size:32px;">👨‍👩‍👧 Accompagnateurs</div>
+        <div class="bubble sensei right">Parents volontaires bienvenus ! Charte à signer. Autorisation du directeur obligatoire.</div>
+      </div>
+    </div>
+  </div>
+  <div class="rule-card">
+    <div class="rule-card-title"><span class="icon">🚌</span> Pour partir en sortie</div>
+    <ul class="rule-list">
+      <li class="ok"><span class="ri">📝</span>Autorisation écrite des parents indispensable</li>
+      <li class="ok"><span class="ri">🧑‍🏫</span>Encadrement : enseignant + parents accompagnateurs</li>
+      <li class="info"><span class="ri">📋</span>Charte des accompagnateurs à signer</li>
+      <li class="info"><span class="ri">🖊️</span>Autorisation du directeur requise</li>
+      <li class="warn"><span class="ri">🛡️</span>Assurance scolaire recommandée</li>
+    </ul>
+  </div>
+  <div class="scene-nav">
+    <button class="nav-btn home" onclick="goHome()">🏠 Menu</button>
+    <button class="nav-btn secondary" onclick="goScene(7)">← Préc.</button>
+    <span class="scene-progress">Chapitre 8 / 12</span>
+    <button class="nav-btn" onclick="goScene(9)">Suivant ➜</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ SCENE 9 ══ -->
+<div class="scene-panel" id="scene-9">
+  <div class="scene-header">
+    <span class="scene-header-title">Chapitre 9 — Locaux scolaires</span>
+    <span class="scene-header-num">9/12</span>
+  </div>
+  <div class="scene-comic">
+    <div class="comic-strip cols2">
+      <div class="cpanel" style="min-height:160px;">
+        <div class="cpanel-art bg-class" style="font-size:44px;">🏗️</div>
+        <div class="bubble mina" style="align-self:flex-end; font-size:10px;">L'école appartient à tous !</div>
+      </div>
+      <div class="cpanel" style="min-height:160px;">
+        <div class="cpanel-art bg-ok" style="font-size:40px;">🌃</div>
+        <div class="bubble" style="font-size:10px;">La mairie peut utiliser les locaux hors scolaire</div>
+      </div>
+    </div>
+  </div>
+  <div class="rule-card">
+    <div class="rule-card-title"><span class="icon">🏗️</span> Nos locaux communs</div>
+    <ul class="rule-list">
+      <li class="ok"><span class="ri">🧹</span>Respect des bâtiments et du matériel</li>
+      <li class="no"><span class="ri">✏️</span>Aucune dégradation tolérée</li>
+      <li class="info"><span class="ri">🏛️</span>Locaux utilisables par la mairie hors temps scolaire</li>
+      <li class="ok"><span class="ri">♻️</span>Chacun contribue à la propreté des lieux</li>
+    </ul>
+  </div>
+  <div class="scene-nav">
+    <button class="nav-btn home" onclick="goHome()">🏠 Menu</button>
+    <button class="nav-btn secondary" onclick="goScene(8)">← Préc.</button>
+    <span class="scene-progress">Chapitre 9 / 12</span>
+    <button class="nav-btn" onclick="goScene(10)">Suivant ➜</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ SCENE 10 ══ -->
+<div class="scene-panel" id="scene-10">
+  <div class="scene-header">
+    <span class="scene-header-title">Chapitre 10 — Communication familles</span>
+    <span class="scene-header-num">10/12</span>
+  </div>
+  <div class="scene-comic">
+    <div class="comic-strip cols3">
+      <div class="cpanel" style="min-height:130px;">
+        <div class="cpanel-art bg-blue" style="font-size:38px;">📓</div>
+        <div class="bubble" style="font-size:9px;">Cahier de liaison</div>
+      </div>
+      <div class="cpanel" style="min-height:130px;">
+        <div class="cpanel-art bg-ok" style="font-size:38px;">📧</div>
+        <div class="bubble mina" style="font-size:9px;">ou par mail</div>
+      </div>
+      <div class="cpanel" style="min-height:130px;">
+        <div class="cpanel-art bg-warm" style="font-size:38px;">📊</div>
+        <div class="bubble" style="font-size:9px;">Livret scolaire</div>
+      </div>
+    </div>
+    <div class="comic-strip cols1">
+      <div class="cpanel" style="min-height:100px; align-items:center;">
+        <div class="cpanel-art bg-night" style="font-size:28px;">📅 Rendez-vous</div>
+        <div class="bubble sensei right">Pour rencontrer un enseignant, passez par le directeur — pas en classe !</div>
+      </div>
+    </div>
+  </div>
+  <div class="rule-card">
+    <div class="rule-card-title"><span class="icon">📬</span> Rester en contact</div>
+    <ul class="rule-list">
+      <li class="info"><span class="ri">📓</span>Cahier de liaison ou mail pour messages quotidiens</li>
+      <li class="ok"><span class="ri">📊</span>Livret scolaire communiqué régulièrement</li>
+      <li class="warn"><span class="ri">📅</span>RDV avec enseignant → via le directeur uniquement</li>
+      <li class="ok"><span class="ri">🗓️</span>Réunions parents programmées dans l'année</li>
+    </ul>
+  </div>
+  <div class="scene-nav">
+    <button class="nav-btn home" onclick="goHome()">🏠 Menu</button>
+    <button class="nav-btn secondary" onclick="goScene(9)">← Préc.</button>
+    <span class="scene-progress">Chapitre 10 / 12</span>
+    <button class="nav-btn" onclick="goScene(11)">Suivant ➜</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ SCENE 11 ══ -->
+<div class="scene-panel" id="scene-11">
+  <div class="scene-header">
+    <span class="scene-header-title">Chapitre 11 — Charte numérique</span>
+    <span class="scene-header-num">11/12</span>
+  </div>
+  <div class="scene-comic">
+    <div class="comic-strip wide-right">
+      <div class="cpanel" style="min-height:160px;">
+        <div class="cpanel-art bg-alert" style="font-size:38px;">⛔</div>
+        <div class="sfx" style="font-size:16px;">CONTENU INTERDIT</div>
+        <div class="bubble shout" style="font-size:9px;">Violence, racisme, porno…</div>
+      </div>
+      <div class="cpanel" style="min-height:160px;">
+        <div class="cpanel-art bg-ok" style="font-size:42px;">💻</div>
+        <div class="fx-zoom"></div>
+        <div class="bubble mina" style="align-self:flex-end; font-size:10px;">Usage pédagogique uniquement !</div>
+      </div>
+    </div>
+    <div class="comic-strip cols1">
+      <div class="cpanel" style="min-height:100px; align-items:center;">
+        <div class="cpanel-art bg-night" style="font-size:28px;">🔍 Recherches encadrées</div>
+        <div class="bubble sensei right">Internet est un outil — on l'utilise bien, ou on n'y touche pas !</div>
+      </div>
+    </div>
+  </div>
+  <div class="rule-card">
+    <div class="rule-card-title"><span class="icon">💻</span> Le numérique à l'école</div>
+    <ul class="rule-list">
+      <li class="ok"><span class="ri">📚</span>Utilisation uniquement pédagogique</li>
+      <li class="no"><span class="ri">🚫</span>Contenu violent, raciste, pornographique : interdit</li>
+      <li class="no"><span class="ri">⬇️</span>Téléchargements illégaux : interdits</li>
+      <li class="info"><span class="ri">🔍</span>Recherches internet toujours encadrées</li>
+      <li class="warn"><span class="ri">⚠️</span>Sanctions possibles en cas d'abus</li>
+    </ul>
+  </div>
+  <div class="scene-nav">
+    <button class="nav-btn home" onclick="goHome()">🏠 Menu</button>
+    <button class="nav-btn secondary" onclick="goScene(10)">← Préc.</button>
+    <span class="scene-progress">Chapitre 11 / 12</span>
+    <button class="nav-btn" onclick="goScene(12)">Suivant ➜</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════ SCENE 12 ══ -->
+<div class="scene-panel" id="scene-12">
+  <div class="scene-header">
+    <span class="scene-header-title">Chapitre 12 — Charte de la laïcité</span>
+    <span class="scene-header-num">12/12</span>
+  </div>
+  <div class="scene-comic">
+    <div class="comic-strip cols2">
+      <div class="cpanel" style="min-height:170px;">
+        <div class="cpanel-art bg-blue" style="font-size:44px;">🇫🇷</div>
+        <div class="sfx" style="font-size:18px;">LIBERTÉ !</div>
+        <div class="bubble ok" style="align-self:flex-end; font-size:10px;">Liberté de conscience</div>
+      </div>
+      <div class="cpanel" style="min-height:170px;">
+        <div class="cpanel-art bg-ok" style="font-size:40px;">👫</div>
+        <div class="bubble mina" style="font-size:10px;">Égalité filles & garçons !</div>
+      </div>
+    </div>
+    <div class="comic-strip cols1">
+      <div class="cpanel" style="min-height:110px; align-items:center;">
+        <div class="cpanel-art bg-night" style="font-size:30px;">🌈 Tous différents, tous égaux</div>
+        <div class="bubble sensei right">La laïcité protège la liberté de CHACUN. Zéro discrimination, zéro exclusion.</div>
+      </div>
+    </div>
+  </div>
+  <div class="rule-card">
+    <div class="rule-card-title"><span class="icon">🌍</span> Les valeurs de la République</div>
+    <ul class="rule-list">
+      <li class="ok"><span class="ri">🧠</span>Liberté de conscience pour tous</li>
+      <li class="ok"><span class="ri">🏛️</span>Neutralité de l'État et de l'école publique</li>
+      <li class="ok"><span class="ri">🤲</span>Respect des croyances de chacun</li>
+      <li class="no"><span class="ri">🚫</span>Toute discrimination rejetée</li>
+      <li class="ok"><span class="ri">👫</span>Égalité stricte filles & garçons</li>
+    </ul>
+  </div>
+  <div class="finale-card">
+    <div class="finale-stars">⭐ ⭐ ⭐</div>
+    <div class="finale-big">Ensemble, faisons de l'école un lieu sûr, respectueux et agréable pour tous !</div>
+    <div style="font-size:13px; color:#555; margin-top:8px;">— Sensei Laurent, Haru, Mina & le Conseil des Héros</div>
+    <div style="font-size:28px; margin-top:12px; letter-spacing:10px;">🙈 📚 🧑‍🏫</div>
+  </div>
+  <div class="scene-nav">
+    <button class="nav-btn home" onclick="goHome()">🏠 Menu</button>
+    <button class="nav-btn secondary" onclick="goScene(11)">← Préc.</button>
+    <span class="scene-progress">Fin ! 🎉</span>
+    <button class="nav-btn" onclick="goHome()" style="background:#16a34a;">Recommencer ↺</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+  var current = 0;
+  function goHome() {
+    document.getElementById('page-cover').style.display = '';
+    for (var i = 1; i <= 12; i++) {
+      document.getElementById('scene-' + i).classList.remove('active');
+    }
+    current = 0;
+    window.scrollTo && window.scrollTo(0, 0);
+  }
+  function goScene(n) {
+    document.getElementById('page-cover').style.display = 'none';
+    for (var i = 1; i <= 12; i++) {
+      document.getElementById('scene-' + i).classList.remove('active');
+    }
+    document.getElementById('scene-' + n).classList.add('active');
+    current = n;
+  }
+</script>
